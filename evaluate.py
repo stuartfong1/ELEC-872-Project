@@ -66,7 +66,10 @@ def evaluate_mixed_distortions(
 
         # Select the embedding of each photo under its assigned distortion.
         # Each photo appears only once, so it cannot be matched to its own copy.
-        mixed_embeddings = distorted_embeddings[torch.arange(number_of_photos), assigned_distortions]
+        # FAISS requires contiguous memory.
+        mixed_embeddings = distorted_embeddings[
+            torch.arange(number_of_photos), assigned_distortions
+        ].contiguous()
         metrics_by_seed.append(accuracy_calculator.get_accuracy(mixed_embeddings, identity_labels))
 
     # Group the values of each metric over the seeds
@@ -158,7 +161,9 @@ def main() -> None:
 
     # Separate the undistorted embeddings from the distorted ones
     is_distortion = torch.arange(number_of_processors) != IDENTITY_PROCESSOR_INDEX
-    undistorted_embeddings = embeddings[:, IDENTITY_PROCESSOR_INDEX]
+    # FAISS (used by the accuracy calculator) requires contiguous memory, but selecting
+    # one processor gives a view with gaps between the rows, so it must be copied.
+    undistorted_embeddings = embeddings[:, IDENTITY_PROCESSOR_INDEX].contiguous()
     distorted_embeddings = embeddings[:, is_distortion]
 
     # Same metrics as the validation in train.py. Each photo is used as the probe,
