@@ -22,6 +22,7 @@ from __future__ import annotations
 
 import matplotlib.pyplot as plt
 import numpy as np
+from matplotlib.collections import LineCollection
 from matplotlib.lines import Line2D
 from tsne_utils import (
     FIGURE_DIR,
@@ -38,7 +39,8 @@ from data.processors import Processor
 # The two JPEG settings to compare, each with its own marker shape in the t-SNE plot
 JPEG_PROCESSORS_AND_MARKERS: list[tuple[Processor, str]] = [
     (Processor.JPEG75_420, "o"),
-    (Processor.JPEG95_444, "^"),
+    (Processor.SHARPEN_4, "D"),
+    # (Processor.JPEG95_444, "^"),
 ]
 
 
@@ -188,11 +190,38 @@ def save_tsne_plot(
     is_selected = np.isin(embedded_items["identity_labels"], selected_identity_labels)
     selected_identity_label_per_row = embedded_items["identity_labels"][is_selected]
     selected_distortion_label_per_row = embedded_items["distortion_labels"][is_selected]
+    selected_source_image_per_row = embedded_items["source_image_indices"][is_selected]
     tsne_coordinates = run_tsne(embedded_items["embeddings"][is_selected])
 
     # Colour = person (tab10 has exactly 10 colours), marker = JPEG setting
     figure, axis = plt.subplots(figsize=(8, 7))
     colour_map = plt.get_cmap("tab10")
+
+    # Draw a line between the two JPEG embeddings of each photo, so that the
+    # per-photo distance is visible. Row i of each setting is the same photo,
+    # because rows keep their increasing source-image order after masking.
+    first_setting_rows = np.flatnonzero(selected_distortion_label_per_row == jpeg_processor_indices[0])
+    second_setting_rows = np.flatnonzero(selected_distortion_label_per_row == jpeg_processor_indices[1])
+    assert np.array_equal(
+        selected_source_image_per_row[first_setting_rows],
+        selected_source_image_per_row[second_setting_rows],
+    )
+    # Segments of shape (number_of_photos, 2 endpoints, 2 coordinates)
+    line_segments = np.stack(
+        [tsne_coordinates[first_setting_rows], tsne_coordinates[second_setting_rows]], axis=1,
+    )
+    # Each line takes the colour of its person
+    colour_index_by_identity = {
+        identity_label: colour_index for colour_index, identity_label in enumerate(selected_identity_labels)
+    }
+    line_colours = [
+        colour_map(colour_index_by_identity[identity_label])
+        for identity_label in selected_identity_label_per_row[first_setting_rows]
+    ]
+    # zorder=1 matches the scatter markers (LineCollection defaults to 2), and since
+    # the lines are added first they are drawn underneath the markers
+    axis.add_collection(LineCollection(line_segments, colors=line_colours, linewidths=0.8, alpha=0.6, zorder=1))
+
     for colour_index, identity_label in enumerate(selected_identity_labels):
         is_this_person = selected_identity_label_per_row == identity_label
         for processor_index, (_, marker) in zip(jpeg_processor_indices, JPEG_PROCESSORS_AND_MARKERS):
@@ -212,7 +241,7 @@ def save_tsne_plot(
             color=colour_map(colour_index),
             marker="o",
             linestyle="",
-            label=identity_names[identity_label] + (" (anchor)" if colour_index == 0 else ""),
+            label=identity_names[identity_label],
         )
         for colour_index, identity_label in enumerate(selected_identity_labels)
     ]
@@ -224,12 +253,12 @@ def save_tsne_plot(
     axis.add_artist(person_legend)
     axis.legend(handles=jpeg_legend_handles, title="JPEG setting", bbox_to_anchor=(1.02, 0), loc="lower left")
 
-    axis.set_title("t-SNE around the person with the largest JPEG variation")
+    # axis.set_title("t-SNE around the person with the largest JPEG variation")
     axis.set_xticks([])
     axis.set_yticks([])
     figure.tight_layout()
 
-    figure.savefig(FIGURE_DIR / "2.1.4_tsne_high_variation.png", dpi=200, bbox_inches="tight")
+    figure.savefig(FIGURE_DIR / "2.1.4_tsne_high_variation.png", dpi=200, bbox_inches="tight", bbox_extra_artists=[person_legend])
 
 
 def main() -> None:

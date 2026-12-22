@@ -5,7 +5,8 @@ from typing import TYPE_CHECKING, ClassVar
 
 import torch
 from torch import nn
-from torchvision import models, transforms
+from torchvision import models
+from torchvision.transforms import v2
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -82,12 +83,13 @@ class ModelRegistry:
 
                 # Resize the shorter side to 224 and center-crop to 224x224
                 # Normalize using the ImageNet mean/std
-                transform = transforms.Compose(
+                transform = v2.Compose(
                     [
-                        transforms.Resize(224),
-                        transforms.CenterCrop(224),
-                        transforms.ToTensor(),
-                        transforms.Normalize(
+                        v2.ToImage(),
+                        v2.ToDtype(torch.float32, scale=True),
+                        v2.Resize(224),
+                        v2.CenterCrop(224),
+                        v2.Normalize(
                             mean=(0.485, 0.456, 0.406),
                             std=(0.229, 0.224, 0.225),
                         ),
@@ -98,6 +100,39 @@ class ModelRegistry:
                     model=model,
                     transform=transform,
                 )
+
+            case "lvface":
+                # ViT-T from LVFace
+                from .vit import VisionTransformer
+                model = VisionTransformer(
+                    img_size=112, patch_size=9, num_classes=512, embed_dim=256, depth=12,
+                    num_heads=8, drop_path_rate=0.1, norm_layer="ln", mask_ratio=0.1)
+
+                # Optionally, load a pre-trained checkpoint
+                # https://github.com/bytedance/LVFace
+                if cls._config["weights_path"] is not None:
+                    checkpoint = torch.load(cls._config["weights_path"], map_location="cpu")
+                    model.load_state_dict(checkpoint)
+
+                transform = v2.Compose([
+                    v2.ToImage(),
+                    v2.ToDtype(torch.float32, scale=True),
+                    v2.Resize(
+                        (112, 112),
+                        interpolation=v2.InterpolationMode.BILINEAR,
+                        antialias=True,
+                    ),
+                    v2.Normalize(
+                        mean=(0.5, 0.5, 0.5),
+                        std=(0.5, 0.5, 0.5),
+                    ),
+                ])
+
+                cls._models[model_name] = RetrievedModel(
+                    model=model,
+                    transform=transform,
+                )
+
             case "resnet18":
                 # ResNet18 trained from scratch
                 # Set num_classes to the embedding dimension
@@ -112,12 +147,13 @@ class ModelRegistry:
 
                 # Resize the shorter side to 224 and center-crop to 224x224
                 # Normalize using the ImageNet mean/std
-                transform = transforms.Compose(
+                transform = v2.Compose(
                     [
-                        transforms.Resize(224),
-                        transforms.CenterCrop(224),
-                        transforms.ToTensor(),
-                        transforms.Normalize(
+                        v2.ToImage(),
+                        v2.ToDtype(torch.float32, scale=True),
+                        v2.Resize(224),
+                        v2.CenterCrop(224),
+                        v2.Normalize(
                             mean=(0.485, 0.456, 0.406),
                             std=(0.229, 0.224, 0.225),
                         ),

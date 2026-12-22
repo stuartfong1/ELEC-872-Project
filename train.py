@@ -109,6 +109,9 @@ def train(config: dict) -> None:
     # farther than the positive but still within the margin
     miner = miners.TripletMarginMiner(margin=config["triplet_margin"], type_of_triplets="semihard")
     optimizer = torch.optim.Adam(model.parameters(), lr=config["learning_rate"])
+    if config["weights_path"] is not None:
+        optimizer_state_dict = torch.load(config["weights_path"])["optimizer"]
+        optimizer.load_state_dict(optimizer_state_dict)
 
     # precision@1: nearest-neighbour classification accuracy
     # MAP@R: rewards ranking all of a person's other images near the top
