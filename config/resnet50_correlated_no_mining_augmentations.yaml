@@ -1,0 +1,28 @@
+exp_name: resnet50_correlated_no_mining_augmentations
+
+model_name: resnet50
+embedding_dim: 128
+weights_path: null  # Checkpoint to load, or null to train from scratch
+
+batch_size: 64
+num_epochs: 20
+learning_rate: 0.001
+triplet_margin: 0.2
+hard_negative_mining: false
+num_workers: 4
+checkpoint_dir: checkpoints
+dataset_dir: data/vggface2
+correlated_distortions: true  # If true, each identity gets one fixed distortion
+
+# Random augmentations applied to the training images only, in the order listed.
+# Each key is a torchvision.transforms.v2 class, followed by its arguments.
+augmentations:
+  ColorJitter:
+    # Factors are sampled from [1 - value, 1 + value], and hue from [-value, value]
+    brightness: 0.2
+    contrast: 0.2
+    saturation: 0.2
+    hue: 0.05
+  GaussianBlur:
+    kernel_size: 9  # Width of the kernel in pixels, for a 224x224 image
+    sigma: [0.1, 2.0]  # Standard deviation is sampled uniformly from this range

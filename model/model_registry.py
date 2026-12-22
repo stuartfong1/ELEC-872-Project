@@ -8,6 +8,8 @@ from torch import nn
 from torchvision import models
 from torchvision.transforms import v2
 
+from model.mitigated_face_model import MitigatedFaceModel
+
 if TYPE_CHECKING:
     from collections.abc import Callable
 
@@ -83,6 +85,36 @@ class ModelRegistry:
 
                 # Resize the shorter side to 224 and center-crop to 224x224
                 # Normalize using the ImageNet mean/std
+                transform = v2.Compose(
+                    [
+                        v2.ToImage(),
+                        v2.ToDtype(torch.float32, scale=True),
+                        v2.Resize(224),
+                        v2.CenterCrop(224),
+                        v2.Normalize(
+                            mean=(0.485, 0.456, 0.406),
+                            std=(0.229, 0.224, 0.225),
+                        ),
+                    ],
+                )
+
+                cls._models[model_name] = RetrievedModel(
+                    model=model,
+                    transform=transform,
+                )
+
+            case "resnet50_mitigation":
+                # ResNet50 followed by a linear mitigation layer
+                backbone = models.resnet50(weights=None, num_classes=cls._config["embedding_dim"])
+                model = MitigatedFaceModel(backbone, cls._config["embedding_dim"])
+
+                # Load a checkpoint saved by train_mitigation.py, which contains
+                # the weights of both the backbone and the mitigation layer
+                if cls._config["weights_path"] is not None:
+                    checkpoint = torch.load(cls._config["weights_path"], map_location="cpu")
+                    model.load_state_dict(checkpoint["model"])
+
+                # Same preprocessing as resnet50
                 transform = v2.Compose(
                     [
                         v2.ToImage(),

@@ -1,0 +1,26 @@
+exp_name: resnet50_correlated_no_mining_same_image_triplet
+
+model_name: resnet50
+embedding_dim: 128
+weights_path: null  # Checkpoint to load, or null to train from scratch
+
+batch_size: 64
+num_epochs: 20
+learning_rate: 0.001
+triplet_margin: 0.2
+hard_negative_mining: false
+num_workers: 4
+checkpoint_dir: checkpoints
+dataset_dir: data/vggface2
+correlated_distortions: true  # If true, each identity gets one fixed distortion
+
+# Second distortion, applied on top of the identity's distortion. Strengths are sampled
+# uniformly. Keep these ranges equal to those of the random_distortion control.
+random_distortion:
+  sharpening_factor_range: [1.0, 4.0]  # 1 leaves the image unchanged
+  jpeg_quality_range: [50, 95]
+random_distortion_probability: 0.0  # Not used as data augmentation
+
+# Weight of the triplet loss on (photo, same photo with a second distortion,
+# different person with the same first distortion). 0 disables it.
+same_image_triplet_weight: 1.0

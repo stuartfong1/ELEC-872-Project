@@ -1,4 +1,5 @@
 import io
+import random
 from enum import Enum, auto
 from math import sqrt
 
@@ -104,6 +105,40 @@ class Sharpen:
     def __repr__(self):
         cls = self.__class__.__name__
         return f"{cls}(sharpening_factor={self.sharpening_factor})"
+
+
+class RandomDistortion:
+    """Sharpen an image, then JPEG-compress it, with random strengths for each call.
+
+    Parameters
+    ----------
+    sharpening_factor_range : tuple[float, float]
+        Range of the sharpening factor. A factor of 1 leaves the image unchanged.
+    jpeg_quality_range : tuple[int, int]
+        Range of the JPEG quality, including both ends.
+
+    """
+
+    def __init__(self, sharpening_factor_range, jpeg_quality_range):
+        self.sharpening_factor_range = sharpening_factor_range
+        self.jpeg_quality_range = jpeg_quality_range
+
+    def __call__(self, img):
+        # PyTorch reseeds the global random module separately in every DataLoader
+        # worker, so workers don't draw identical distortions.
+        sharpen = Sharpen(sharpening_factor=random.uniform(*self.sharpening_factor_range))
+        compress = JPEGCompression(
+            quality=random.randint(*self.jpeg_quality_range),
+            subsampling=random.choice(["4:2:0", "4:4:4"]),
+        )
+        return compress(sharpen(img))
+
+    def __repr__(self):
+        cls = self.__class__.__name__
+        return (
+            f"{cls}(sharpening_factor_range={self.sharpening_factor_range}, "
+            f"jpeg_quality_range={self.jpeg_quality_range})"
+        )
 
 
 class Rescale:

@@ -1,0 +1,22 @@
+exp_name: resnet50_correlated_no_mining_random_distortion
+
+model_name: resnet50
+embedding_dim: 128
+weights_path: null  # Checkpoint to load, or null to train from scratch
+
+batch_size: 64
+num_epochs: 20
+learning_rate: 0.001
+triplet_margin: 0.2
+hard_negative_mining: false
+num_workers: 4
+checkpoint_dir: checkpoints
+dataset_dir: data/vggface2
+correlated_distortions: true  # If true, each identity gets one fixed distortion
+
+# Control for the same-image triplet loss: the second distortion is only used as data
+# augmentation. Keep these ranges equal to those of the same_image_triplet config.
+random_distortion:
+  sharpening_factor_range: [1.0, 4.0]  # 1 leaves the image unchanged
+  jpeg_quality_range: [50, 95]
+random_distortion_probability: 0.5  # Probability for each training image

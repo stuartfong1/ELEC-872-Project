@@ -1,0 +1,10 @@
+exp_name: evaluate_resnet50_correlated_no_mining_same_image_triplet
+
+model_name: resnet50
+embedding_dim: 128
+weights_path: null  # Required: checkpoint from checkpoints/resnet50_correlated_no_mining_same_image_triplet/
+
+batch_size: 64
+num_workers: 4
+dataset_dir: data/lfw
+people_csv_path: data/lfw/peopleDevTest.csv

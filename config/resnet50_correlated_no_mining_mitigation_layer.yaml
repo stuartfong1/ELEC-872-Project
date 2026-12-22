@@ -1,0 +1,20 @@
+# Use this config with train_mitigation.py, not train.py
+exp_name: resnet50_correlated_no_mining_mitigation_layer
+
+model_name: resnet50  # Frozen backbone
+embedding_dim: 128
+weights_path: null  # Required: baseline checkpoint from checkpoints/resnet50_correlated_no_mining/
+
+batch_size: 64  # Number of images per batch when computing the embeddings
+mitigation_batch_size: 1024  # Number of embeddings per batch when training the layer
+num_epochs: 20
+learning_rate: 0.001
+num_workers: 4
+checkpoint_dir: checkpoints
+dataset_dir: data/vggface2
+correlated_distortions: true  # If true, each identity gets one fixed distortion
+
+# Loss: -<f(x), x> + separation_weight * <f(x), y> + adversarial loss,
+# where y is a different person with the same distortion as x
+separation_weight: 1.0
+adversarial_reversal_strength: 0.1  # Scale of the reversed gradient passed to the layer

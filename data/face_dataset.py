@@ -8,7 +8,7 @@ from PIL import Image
 from torch.utils.data import Dataset
 from torchvision.transforms import v2
 
-from data.processors import Processor
+from data.processors import Processor, RandomDistortion
 
 # Distortions assigned to identities when correlated_distortions=True
 CORRELATED_DISTORTION_PROCESSORS: list[Processor] = [
@@ -51,6 +51,10 @@ class FaceDataset(Dataset):
     label), which is applied to all of that person's images before the
     transform. This deliberately correlates the distortion with the identity.
 
+    A second, random distortion can be applied on top of the first one, either as
+    data augmentation (random_distortion_probability) or to return an extra copy of
+    each anchor for the same-image triplet loss (return_redistorted_anchor).
+
     """
 
     def __init__(
@@ -61,6 +65,9 @@ class FaceDataset(Dataset):
         *,
         return_triplets: bool = True,
         correlated_distortions: bool = False,
+        random_distortion: RandomDistortion | None = None,
+        random_distortion_probability: float = 0.0,
+        return_redistorted_anchor: bool = False,
     ) -> None:
         """Initialize the FaceDataset class.
 
@@ -79,8 +86,24 @@ class FaceDataset(Dataset):
         correlated_distortions : bool, optional
             If True, apply one fixed distortion per identity to all of that
             person's images. Default is False (no distortion).
+        random_distortion : RandomDistortion or None, optional
+            Second distortion, applied after the identity's distortion. Required
+            if either of the two options below is used.
+        random_distortion_probability : float, optional
+            Probability of applying random_distortion to each loaded image, as data
+            augmentation. Default is 0 (never).
+        return_redistorted_anchor : bool, optional
+            If True, each triplet also contains a copy of the anchor image with
+            random_distortion applied. Default is False.
 
         """
+        # Both options need to know which random distortion to apply
+        if random_distortion_probability > 0 or return_redistorted_anchor:
+            assert random_distortion is not None
+        self.random_distortion = random_distortion
+        self.random_distortion_probability = random_distortion_probability
+        self.return_redistorted_anchor = return_redistorted_anchor
+
         if transform is None:
             self.transform = v2.Compose([
                 v2.ToImage(),
@@ -173,13 +196,16 @@ class FaceDataset(Dataset):
 
         return anchor_index, positive_index, negative_index
 
-    def load_image(self, index: int) -> torch.Tensor:
-        """Load one image from path, apply its identity's distortion (if any), then the transform.
+    def load_image(self, index: int, *, always_redistort: bool = False) -> torch.Tensor:
+        """Load one image from path, apply its distortions (if any), then the transform.
 
         Parameters
         ----------
         index : int
             Global index of the image to load.
+        always_redistort : bool, optional
+            If True, always apply the second, random distortion. If False (default),
+            apply it with probability random_distortion_probability.
 
         Returns
         -------
@@ -196,6 +222,10 @@ class FaceDataset(Dataset):
         if self.correlated_distortions:
             processor_index = self.processor_index_by_identity[self.identity_labels[index]]
             image = self.processor_functions[processor_index](image).convert("RGB")
+
+        # Optionally distort the (already distorted) image a second time
+        if always_redistort or random.random() < self.random_distortion_probability:
+            image = self.random_distortion(image).convert("RGB")
 
         return self.transform(image)
 
@@ -215,6 +245,7 @@ class FaceDataset(Dataset):
     ) -> (
             tuple[torch.Tensor, int]
             | tuple[torch.Tensor, torch.Tensor, torch.Tensor, int, int]
+            | tuple[torch.Tensor, torch.Tensor, torch.Tensor, int, int, torch.Tensor]
         ):
         """Return a single labelled image or a labelled triplet.
 
@@ -232,6 +263,9 @@ class FaceDataset(Dataset):
                 anchor_img, positive_img, negative_img, anchor_label, negative_label
             ).
             The positive label is omitted because it always equals the anchor label.
+        tuple[torch.Tensor, torch.Tensor, torch.Tensor, int, int, torch.Tensor]
+            If return_redistorted_anchor is also True: the same triplet, followed by
+            the anchor image with a second, random distortion.
 
         """
         # Single-image mode used for validation: just the image and its identity.
@@ -253,4 +287,10 @@ class FaceDataset(Dataset):
         # in a batch belong to the same person.
         anchor_label = self.identity_labels[anchor_index]
         negative_label = self.identity_labels[negative_index]
+
+        # The same photo as the anchor, but with a second distortion on top of the first
+        if self.return_redistorted_anchor:
+            redistorted_anchor_img = self.load_image(anchor_index, always_redistort=True)
+            return anchor_img, positive_img, negative_img, anchor_label, negative_label, redistorted_anchor_img
+
         return anchor_img, positive_img, negative_img, anchor_label, negative_label
