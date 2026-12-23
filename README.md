@@ -1,3 +1,5 @@
+# >>> THE CURRENT CODE IS IN THE `phase3` AND `phase3-stuart` BRANCHES <<<
+
 # ELEC872 — Image Properties and Face Recognition
 
 This project investigates whether face embeddings encode image processing cues,
