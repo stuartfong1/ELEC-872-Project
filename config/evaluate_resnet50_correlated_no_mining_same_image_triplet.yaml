@@ -2,7 +2,7 @@ exp_name: evaluate_resnet50_correlated_no_mining_same_image_triplet
 
 model_name: resnet50
 embedding_dim: 128
-weights_path: null  # Required: checkpoint from checkpoints/resnet50_correlated_no_mining_same_image_triplet/
+weights_path: /global/home/hpc6252/ELEC-872-Project/checkpoints/phase3_checkpoints/epoch_7_acc_0.705.pt  # Required: checkpoint from checkpoints/resnet50_correlated_no_mining_same_image_triplet/
 
 batch_size: 64
 num_workers: 4

@@ -1,0 +1,10 @@
+exp_name: evaluate_lvface
+
+model_name: lvface
+embedding_dim: 512
+weights_path: /global/home/hpc6252/ELEC-872-Project/checkpoints/LVFace/LVFace-T_Glint360K.pt  # Required: checkpoint from checkpoints/resnet50_correlated_no_mining/
+
+batch_size: 64
+num_workers: 4
+dataset_dir: data/lfw
+people_csv_path: data/lfw/peopleDevTest.csv

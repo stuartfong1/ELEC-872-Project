@@ -2,7 +2,7 @@ exp_name: evaluate_resnet50_correlated_no_mining
 
 model_name: resnet50
 embedding_dim: 128
-weights_path: null  # Required: checkpoint from checkpoints/resnet50_correlated_no_mining/
+weights_path: /global/home/hpc6252/ELEC-872-Project/checkpoints/resnet50_correlated_no_mining/epoch_20_acc_0.678.pt  # Required: checkpoint from checkpoints/resnet50_correlated_no_mining/
 
 batch_size: 64
 num_workers: 4

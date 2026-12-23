@@ -2,7 +2,7 @@ exp_name: evaluate_resnet50_correlated_no_mining_mitigation_layer
 
 model_name: resnet50_mitigation  # ResNet50 followed by the mitigation layer
 embedding_dim: 128
-weights_path: null  # Required: checkpoint from checkpoints/resnet50_correlated_no_mining_mitigation_layer/
+weights_path: /global/home/hpc6252/ELEC-872-Project/checkpoints/resnet50_correlated_no_mining_mitigation_layer/epoch_20_acc_0.652.pt  # Required: checkpoint from checkpoints/resnet50_correlated_no_mining_mitigation_layer/
 
 batch_size: 64
 num_workers: 4

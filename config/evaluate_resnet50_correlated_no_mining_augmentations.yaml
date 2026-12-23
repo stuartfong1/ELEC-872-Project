@@ -2,7 +2,7 @@ exp_name: evaluate_resnet50_correlated_no_mining_augmentations
 
 model_name: resnet50
 embedding_dim: 128
-weights_path: null  # Required: checkpoint from checkpoints/resnet50_correlated_no_mining_augmentations/
+weights_path: /global/home/hpc6252/ELEC-872-Project/checkpoints/phase3_checkpoints/colorjitter_blur_epoch20_acc0.668.pt  # Required: checkpoint from checkpoints/resnet50_correlated_no_mining_augmentations/
 
 batch_size: 64
 num_workers: 4
